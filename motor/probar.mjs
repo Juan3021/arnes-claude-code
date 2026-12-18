@@ -129,6 +129,34 @@ prueba('bloquea un commit con un secreto (también con "cd carpeta &&")', () => 
 });
 prueba('permite un commit limpio', () => afirmar(!hook('vigia.mjs', { tool_name: 'Bash', tool_input: { command: 'git commit -m x' }, cwd: W }), 'bloqueó un commit limpio'));
 
+prueba('bloquea volcar un .env en la conversación, pero no .env.example ni código', () => {
+  const b = c => deniega(hook('vigia.mjs', { tool_name: 'Bash', tool_input: { command: c }, cwd: T }));
+  afirmar(b('cat .env') && b('Get-Content proyectos/web/.env.local') && b('head -5 "x/.dev.vars"'), 'no bloqueó');
+  afirmar(!b('cat .env.example') && !b('cat src/app.env.ts') && !b('cat environment.md'), 'falso positivo');
+});
+
+console.log('\nAhorro de tokens');
+prueba('frena leer enteros archivos enormes, lockfiles y node_modules', () => {
+  const grande = path.join(T, 'enorme.log');
+  fs.writeFileSync(grande, 'linea de log\n'.repeat(8000));
+  const lee = (file_path, extra = {}) => hook('ahorro.mjs', { tool_name: 'Read', tool_input: { file_path, ...extra }, cwd: T });
+  afirmar(deniega(lee(grande)) && /Grep/.test(lee(grande).hookSpecificOutput.permissionDecisionReason), 'no frenó el archivo grande');
+  afirmar(deniega(lee('proyectos/web/package-lock.json')) && deniega(lee('proyectos/web/node_modules/x/index.js')), 'no frenó lockfile o node_modules');
+});
+prueba('deja pasar lecturas por partes, archivos pequeños e imágenes', () => {
+  const lee = (file_path, extra = {}) => hook('ahorro.mjs', { tool_name: 'Read', tool_input: { file_path, ...extra }, cwd: T });
+  afirmar(!lee(path.join(T, 'enorme.log'), { offset: 100, limit: 50 }) && !lee(path.join(T, 'CLAUDE.md')) && !lee('captura.png'), 'bloqueó algo legítimo');
+});
+prueba('la barra de estado muestra contexto, coste y aconseja /compact', () => {
+  const r = spawnSync(node, [path.join(T, '.claude', 'statusline.mjs')], { encoding: 'utf8',
+    input: JSON.stringify({ model: { display_name: 'Sonnet' }, context_window: { used_percentage: 64.2 }, cost: { total_cost_usd: 0.314 } }) });
+  afirmar(/Sonnet/.test(r.stdout) && /64%/.test(r.stdout) && /\$0\.31/.test(r.stdout) && /\/compact/.test(r.stdout), `salida: ${r.stdout}`);
+});
+prueba('settings.json es válido y protege .env con permisos', () => {
+  const s = JSON.parse(fs.readFileSync(path.join(T, '.claude', 'settings.json'), 'utf8'));
+  afirmar(s.permissions.deny.includes('Read(**/.env)') && s.hooks.PreToolUse.some(h => h.matcher === 'Read') && s.statusLine, 'falta algo');
+});
+
 console.log('\nVerificación (Stop)');
 prueba('pide verificar si cambió código sin comprobarlo', () => {
   const tr = transcript([usuario('cambia el login'), usa('a', 'Edit', { file_path: 'src/login.ts' }), resultado('a', false)]);
@@ -165,6 +193,14 @@ prueba('la bitácora apunta la sesión y la siguiente la recibe', () => {
   const ctx = hook('inicio-sesion.mjs', { session_id: 'sesion-c', cwd: path.join(P, 'crm') })?.hookSpecificOutput?.additionalContext || '';
   afirmar(ctx.includes('Últimas sesiones en crm') && ctx.includes('login con Google'), 'la sesión siguiente no recibió la bitácora');
   afirmar(!ctx.includes('AVISO'), 'quedaron sesiones cerradas marcadas como abiertas');
+});
+
+console.log('\nPresupuesto de contexto');
+prueba('con 120 proyectos, el contexto de inicio sigue acotado y resumido', () => {
+  for (let i = 0; i < 120; i++) ficha(`p${i}`, { grupo: `Grupo ${i % 7}`, hace: 'Descripción larga de un proyecto de prueba que repite texto para ocupar sitio '.repeat(3), capacidades: '[enviar emails, generar facturas pdf, login con google, dashboard]' });
+  const ctx = hook('inicio-sesion.mjs', { session_id: 'sesion-d', cwd: path.join(P, 'crm') })?.hookSpecificOutput?.additionalContext || '';
+  afirmar(ctx.length < 9000, `el contexto ocupa ${ctx.length} caracteres`);
+  afirmar(ctx.includes('Resumido') && ctx.includes('**crm**') && ctx.includes('enviar emails'), 'perdió el resumen o el proyecto actual');
 });
 
 fs.rmSync(T, { recursive: true, force: true });

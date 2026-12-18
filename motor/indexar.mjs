@@ -9,7 +9,12 @@ import { generarMapa } from './mapa.mjs';
 
 const ORDEN = { produccion: 0, staging: 1, desarrollo: 2, idea: 3, pausado: 4, archivado: 5, desconocido: 6 };
 
-export function textoIndice(proyectos, { compacto = false } = {}) {
+const corta = (t, n) => (t && t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t);
+
+// compacto: para el contexto de Claude. mini: una línea corta por proyecto, salvo los de `foco`
+// (el proyecto actual y sus conexiones), que conservan el detalle.
+export function textoIndice(proyectos, { compacto = false, mini = false, foco = [] } = {}) {
+  if (mini) compacto = true;
   const activos = proyectos.filter(p => p.estado !== 'archivado');
   const lineas = [];
   if (!compacto) {
@@ -24,7 +29,11 @@ export function textoIndice(proyectos, { compacto = false } = {}) {
     lineas.push(`## ${g}`);
     for (const p of grupos[g].sort((a, b) => (ORDEN[a.estado] ?? 9) - (ORDEN[b.estado] ?? 9) || a.slug.localeCompare(b.slug))) {
       const partes = [`**${p.slug}**`, `[${p.estado}]`];
-      if (p.hace) partes.push(`— ${p.hace}`);
+      if (mini && !foco.includes(p.slug)) {
+        lineas.push(`- ${partes.join(' ')}${p.capacidades.length ? ` sabe: ${corta(p.capacidades.join(', '), 90)}` : ''}`);
+        continue;
+      }
+      if (p.hace) partes.push(`— ${compacto ? corta(p.hace, 140) : p.hace}`);
       else if (!p.tieneFicha) partes.push('— ⚠ sin FICHA.md');
       const extra = [];
       if (p.capacidades.length) extra.push(`sabe: ${p.capacidades.join(', ')}`);

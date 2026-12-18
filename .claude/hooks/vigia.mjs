@@ -71,6 +71,11 @@ try {
       const cmd = t.command || '';
       const h = buscarSecretos(cmd);
       if (h.length && !/>\s*\S*\.env\b/.test(cmd)) denegar(`el comando lleva un secreto escrito (${describir(h)}). Usa una variable de entorno.`);
+      // Volcar un .env en la conversación expone las claves (y quedan en el historial).
+      const volcado = cmd.match(/\b(cat|type|more|less|head|tail|bat|Get-Content|gc)\b[^|;&]*?([^\s"'|;&]*\.(env|dev\.vars)(\.[\w-]+)?)(?=["'\s|;&]|$)/i);
+      if (volcado && !/\.(example|sample|template|dist|m?[jt]sx?|py|json|md)$/i.test(volcado[2])) {
+        denegar(`mostrar ${volcado[2]} sacaría tus claves a la conversación. Para saber qué variables hay, lista solo los nombres: \`grep -o '^[A-Z_]*=' ${volcado[2]}\`, o mira .env.example.`);
+      }
       if (/\bgit\b/.test(cmd)) revisarGit(cmd, entrada.cwd || process.cwd());
       break;
     }

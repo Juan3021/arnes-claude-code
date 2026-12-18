@@ -8,14 +8,15 @@ description: Primer arranque del arnés. Úsala cuando el usuario escriba "setup
 Objetivo: que en 10 minutos el usuario tenga sus proyectos dentro de `proyectos/`, cada uno
 con su ficha, el índice generado, el mapa abierto y el guardián programado.
 
-1. **Comprueba el entorno.** Ejecuta `node --version` (hace falta Node 18 o superior) y `git --version`.
+1. **Comprueba el entorno.** Ejecuta `node --version` (hace falta Node 22 o superior) y `git --version`.
    Si falta algo, explica cómo instalarlo y para.
 2. **Pregunta dónde están sus proyectos actuales** (por ejemplo `~/Desktop`, `~/proyectos`).
    Lista las carpetas que encuentres allí y pregunta cuáles traer.
 3. **Trae los proyectos.** Recomienda **enlazar** (no mueve ni copia nada, y no rompe despliegues,
    rutas de Docker, soluciones de Visual Studio ni OneDrive): `node motor/enlazar.mjs "<ruta>" [slug]`.
    Mover a `proyectos/<slug>` solo si el usuario lo prefiere y lo confirma. No muevas ni borres nada
-   sin un sí explícito. Si un proyecto ya tiene `.git`, se conserva tal cual.
+   sin un sí explícito. Si un proyecto ya tiene `.git`, se conserva tal cual. Para quitar un enlace:
+   `node motor/enlazar.mjs --quitar <slug>` (nunca `rm -r`, que borraría el original).
 4. **Crea la ficha de cada proyecto** con la skill `ficha`: lee su README, package.json o
    requirements, y su estructura, y rellena la plantilla `proyectos/_plantilla/FICHA.md`.
    Lo que no puedas deducir (estado, cliente, URL de producción) pregúntalo todo junto,

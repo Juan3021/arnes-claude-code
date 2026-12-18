@@ -25,4 +25,5 @@ La ficha es lo que el resto del arnés sabe de un proyecto: tiene que ser **cort
 3. En "Notas": cómo se arranca, cómo se despliega, qué variables de entorno usa (solo los
    nombres) y los pendientes.
 4. No inventes. Si algo no se puede deducir, déjalo vacío y pregúntalo al final.
-5. Ejecuta `node motor/indexar.mjs`.
+5. Ejecuta `node motor/indexar.mjs`. En las fichas de `fichas/` añade (o actualiza) un bloque
+   `arnes:conexiones` con enlaces `[[slug]]` para Obsidian, generado desde `conecta_con`: no lo edites a mano.

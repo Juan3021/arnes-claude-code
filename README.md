@@ -1,5 +1,7 @@
 # Arnés para Claude Code
 
+[![Pruebas](https://github.com/Juan3021/arnes-claude-code/actions/workflows/pruebas.yml/badge.svg)](https://github.com/Juan3021/arnes-claude-code/actions/workflows/pruebas.yml)
+
 Una carpeta madre para **todos** tus proyectos. Hace que Claude Code trabaje con el contexto de
 todo tu negocio y no con cada proyecto aislado. Además, te protege de los errores caros.
 
@@ -18,13 +20,15 @@ todo tu negocio y no con cada proyecto aislado. Además, te protege de los error
 | **Sesiones paralelas** | Avisa si abres dos sesiones de Claude sobre lo mismo, para que no se pisen. | Al empezar cada sesión |
 | **Guardián** | Revisión diaria: secretos, `.env` sin ignorar, cambios sin commit, fichas viejas o que faltan, conexiones rotas, proyectos abandonados, trabajo duplicado. Solo te pregunta lo que tienes que decidir tú. | Cada mañana (programado) |
 | **Mapa** | Mapa visual interactivo de todos los proyectos por grupos, estados y conexiones. Funciona sin internet. | Cuando lo pidas |
+| **Ahorro de tokens** | Frena lecturas enteras de archivos enormes, lockfiles y `node_modules`; acota el contexto de inicio aunque tengas 100 proyectos; subagente `explorador` con modelo barato; barra de estado con contexto y coste. | Antes de cada lectura y siempre |
+| **Permisos** | Claude no puede leer `.env`, `secrets/` ni claves privadas, ni volcarlas con `cat`. | Siempre |
 
 Todo es Node.js puro, sin dependencias ni servicios externos. Funciona en Windows, macOS y Linux.
 
 ## Requisitos
 
 - [Claude Code](https://code.claude.com) (terminal, VS Code o la app de escritorio)
-- Node.js 18 o superior y Git
+- Node.js 22 o superior y Git
 
 ## Instalación (2 minutos)
 
@@ -57,6 +61,7 @@ Comandos sin Claude:
 ```bash
 node motor/indexar.mjs --abrir     # índice + mapa
 node motor/guardian.mjs            # revisión completa
+node motor/medir.mjs               # cuántos tokens fijos cuesta el arnés por sesión
 node motor/enlazar.mjs "<ruta>"    # enlazar un proyecto sin moverlo
 node motor/programar.mjs 09:00     # guardián cada día a las 9:00
 node motor/programar.mjs --quitar  # quitar la tarea programada
@@ -68,10 +73,13 @@ node motor/programar.mjs --quitar  # quitar la tarea programada
 arnes/
 ├── CLAUDE.md                 reglas que Claude sigue en todo el arnés
 ├── .claude/
-│   ├── settings.json         conecta los hooks
-│   ├── hooks/                inicio-sesion · vigia · verificacion · fin-sesion
+│   ├── settings.json         hooks, permisos y barra de estado
+│   ├── hooks/                inicio-sesion · vigia · ahorro · verificacion · fin-sesion
+│   ├── agents/explorador.md  subagente de búsqueda con modelo barato
+│   ├── statusline.mjs        barra de estado: contexto, coste y consejo
 │   └── skills/               setup · nuevo-proyecto · ficha · estado · mapa · verificar
-├── motor/                    lib · indexar · mapa · guardian · programar · probar
+├── motor/                    lib · indexar · mapa · guardian · enlazar · medir · programar · probar
+├── fichas/                   fichas de los proyectos enlazados (no se escribe en ellos)
 ├── proyectos/
 │   ├── _plantilla/FICHA.md
 │   └── <tus-proyectos>/      cada uno con su FICHA.md y su propio git
@@ -97,6 +105,23 @@ Todo el arnés es Markdown, así que puedes abrirlo como bóveda de [Obsidian](h
 
 Obsidian es tu ventana para leer y editar la memoria. Claude la recibe igualmente por los hooks.
 
+## Ahorro de tokens
+
+El arnés está pensado para gastar poco:
+
+- **Contexto fijo pequeño:** `node motor/medir.mjs` te dice cuánto cuesta por sesión (algo más de 1.000
+  tokens con el kit). El índice que se inyecta al empezar está acotado: con 120 proyectos ocupa unos
+  1.700 tokens en lugar de unos 11.000, y conserva el detalle del proyecto en el que estás.
+- **Lecturas caras frenadas:** el hook `ahorro` bloquea leer enteros archivos de más de 60 KB,
+  lockfiles y carpetas como `node_modules` o `dist`, y le dice a Claude cómo hacerlo barato (Grep y
+  lectura por partes). Siempre puede leerlos por partes.
+- **Búsquedas fuera de tu conversación:** el subagente `explorador` (modelo Haiku) busca en todos tus
+  proyectos y devuelve solo el resumen.
+- **Barra de estado** (en la terminal): contexto usado, coste estimado y aviso de `/compact` o `/clear`.
+- **Compactación guiada:** el `CLAUDE.md` dice qué conservar al resumir una conversación larga.
+
+Guía completa, con los hábitos que más ahorran: [docs/ahorro-de-tokens.md](docs/ahorro-de-tokens.md).
+
 ## Personalizar
 
 - **Patrones de secretos:** `PATRONES` en `motor/lib.mjs`.
@@ -108,7 +133,7 @@ Obsidian es tu ventana para leer y editar la memoria. Claude la recibe igualment
 ## Pruebas
 
 `npm test` crea una copia temporal del kit con proyectos de ejemplo y comprueba cada pieza,
-enviando a los hooks la misma entrada que les envía Claude Code: 18 pruebas, sin tocar tus
+enviando a los hooks la misma entrada que les envía Claude Code: 24 pruebas, sin tocar tus
 proyectos. Ejecútalo después de modificar cualquier script.
 
 ## Seguridad

@@ -8,8 +8,12 @@ import { ESTADO, asegurarDir, leer, leerEntradaHook, proyectoDe } from '../../mo
 import { indexar, textoIndice } from '../../motor/indexar.mjs';
 
 const HORAS_SESION_VIVA = 8;
+// Presupuesto del índice que se inyecta (≈ 4 caracteres por token). Por encima, se resume:
+// así el arnés cuesta lo mismo con 5 proyectos que con 100.
+const PRESUPUESTO_INDICE = 6000;
+const MAX_ENTRADA_BITACORA = 500;
 
-function ultimasEntradasBitacora(slug, max = 5) {
+function ultimasEntradasBitacora(slug, max = 3) {
   const dir = path.join(ESTADO, 'bitacora');
   if (!fs.existsSync(dir)) return [];
   const meses = fs.readdirSync(dir).filter(f => f.endsWith('.md')).sort().reverse().slice(0, 3);
@@ -18,8 +22,9 @@ function ultimasEntradasBitacora(slug, max = 5) {
     const bloques = (leer(path.join(dir, m)) || '').split(/\n(?=### )/).filter(b => b.startsWith('### '));
     entradas.push(...bloques.reverse());
   }
-  const filtradas = slug ? entradas.filter(e => e.split('\n')[0].includes(`· ${slug} ·`)) : entradas;
-  return filtradas.slice(0, max).map(e => e.trim());
+  const filtradas = (slug ? entradas.filter(e => e.split('\n')[0].includes(`· ${slug} ·`)) : entradas)
+    .filter(e => !e.includes('Sin cambios en archivos.')); // las sesiones sin cambios no aportan contexto
+  return filtradas.slice(0, max).map(e => { e = e.trim(); return e.length > MAX_ENTRADA_BITACORA ? e.slice(0, MAX_ENTRADA_BITACORA) + '…' : e; });
 }
 
 function registrarSesion(entrada, slug) {
@@ -56,7 +61,12 @@ try {
       otras.map(s => new Date(s.inicio).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })).join(', ') +
       '). Díselo al usuario antes de editar archivos, para que no os piséis.', '');
   }
-  partes.push('## Proyectos', textoIndice(proyectos, { compacto: true }));
+  const foco = slug ? [slug, ...(proyectos.find(x => x.slug === slug)?.conecta_con || [])] : [];
+  let indice = textoIndice(proyectos, { compacto: true });
+  if (indice.length > PRESUPUESTO_INDICE) indice = textoIndice(proyectos, { mini: true, foco });
+  if (indice.length > PRESUPUESTO_INDICE) indice = indice.slice(0, PRESUPUESTO_INDICE).replace(/\n[^\n]*$/, '') + '\n- …';
+  if (indice.length > PRESUPUESTO_INDICE - 1000 || indice.endsWith('…')) indice += '\n(Resumido. Detalle completo en estado/INDICE.md: léelo solo con Grep o por partes.)';
+  partes.push('## Proyectos', indice);
 
   const bit = ultimasEntradasBitacora(slug);
   if (bit.length) partes.push('## Últimas sesiones' + (slug ? ` en ${slug}` : ''), ...bit, '');
@@ -66,7 +76,6 @@ try {
     const urgente = informe.match(/## 🔴 Urgente\n\n([\s\S]*?)\n## /)?.[1]?.trim();
     if (urgente && !urgente.startsWith('_')) partes.push('## Urgente según el guardián', urgente, '');
   }
-  partes.push('Antes de crear algo nuevo, comprueba si otro proyecto ya tiene esa capacidad (ver reglas en CLAUDE.md).');
 
   process.stdout.write(JSON.stringify({
     hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: partes.join('\n') },

@@ -1,52 +1,37 @@
-# Arnés — tu universo de proyectos
+# Arnés: la carpeta madre de todos los proyectos
 
-Esta carpeta es un **arnés**: la carpeta madre de todos los proyectos. Trabajas con
-contexto de TODO el negocio, no de un proyecto aislado.
+Trabajas con el contexto de TODO el negocio. Al empezar cada sesión, el arnés te pasa el índice de
+proyectos, las últimas sesiones y lo urgente: úsalo antes de abrir archivos.
 
-## Cómo está organizado
-
-- `proyectos/<slug>/` — cada proyecto en su carpeta, con su `FICHA.md` (qué es, en qué estado
-  está, dónde corre, qué sabe hacer y con qué se conecta). Plantilla: `proyectos/_plantilla/FICHA.md`.
-- Proyectos **enlazados**: algunas carpetas de `proyectos/` son enlaces a proyectos que viven en
-  otro sitio (no se movieron). Su ficha está en `fichas/<slug>.md`, **nunca** dentro del proyecto.
-  Enlazar: `node motor/enlazar.mjs "<ruta>" [slug]`. Quitar: `node motor/enlazar.mjs --quitar <slug>`
-  (solo quita el enlace). No borres nunca una carpeta enlazada con rm -r: borrarías el original.
-- Las fichas de `fichas/` llevan un bloque `arnes:conexiones` con enlaces `[[slug]]` (para Obsidian).
-  Lo regenera el índice a partir de `conecta_con`: no lo edites a mano.
-- `estado/INDICE.md` — índice de todos los proyectos, generado solo. **No lo edites a mano.**
-- `estado/bitacora/` — qué se hizo en cada sesión (lo escribe el arnés al cerrar la sesión).
-- `estado/informes/` — informes del guardián.
-- `estado/mapa.html` — mapa visual de todos los proyectos.
-- `motor/` — los scripts del arnés (índice, guardián, mapa, programación).
-
-Al empezar cada sesión, el arnés te pasa el índice actualizado, lo último de la bitácora
-y si hay otra sesión abierta en el mismo proyecto. Úsalo.
+- `proyectos/<slug>/`: un proyecto por carpeta. Algunos son **enlaces** a carpetas externas: nunca
+  los borres con `rm -r` (borrarías el original); su ficha va en `fichas/<slug>.md`.
+- `estado/`: índice, bitácora, informes y mapa. Lo genera el arnés: no lo edites a mano.
+- `motor/`: scripts (`indexar`, `guardian`, `enlazar`, `medir`). Skills: `setup`, `nuevo-proyecto`,
+  `ficha`, `estado`, `mapa`, `verificar`.
 
 ## Reglas
 
-1. **Antes de crear, busca.** Antes de construir algo nuevo (un dashboard, un envío de emails,
-   un login, un scraper…), revisa en el índice las `capacidades` de los otros proyectos. Si algo
-   ya existe, dilo y propón reutilizarlo o extraerlo como módulo compartido antes de
-   duplicarlo.
-2. **Un proyecto = una carpeta (o enlace) en `proyectos/` con su ficha.** Para crear uno usa la skill
-   `nuevo-proyecto`. Si cambias algo relevante (estado, URL, dónde corre, una capacidad nueva,
-   una conexión con otro proyecto), actualiza su ficha (`FICHA.md` dentro del proyecto, o `fichas/<slug>.md` si es enlazado) y la fecha `actualizado`.
-3. **Listo significa verificado.** No digas "funciona", "listo" ni "desplegado" sin haberlo
-   comprobado: tests, build, ejecutarlo o pedir la URL y ver que responde. Si no puedes
-   comprobarlo, di exactamente qué falta comprobar. Guía: skill `verificar`.
-4. **Los secretos nunca van en el código.** Claves, tokens y contraseñas van en `.env`, que
-   está en `.gitignore`. En el código, `process.env.X` / `os.environ["X"]`. Documenta las
-   variables en `.env.example` con valores de mentira. El vigía bloquea lo que se te escape.
-5. **Git como los profesionales.** `main` = producción y `develop` = desarrollo, con una rama
-   `feature/<nombre>` por cambio. Nada va a `main` ni a producción sin que el usuario lo
-   confirme.
-6. **Cruza contexto.** Si lo que se pide en un proyecto afecta a otro (por ejemplo, cambiar un
-   precio en la web afecta a finanzas), avísalo.
-7. **Respeta los permisos.** No pidas modo bypass. Pide confirmación antes de borrar algo,
-   desplegar o tocar datos de clientes.
+1. **Antes de crear, busca** en las `capacidades` del índice. Si ya existe, propón reutilizarlo.
+2. **Un proyecto = carpeta o enlace + ficha.** Crea proyectos con `nuevo-proyecto`. Si cambia algo
+   relevante (estado, URL, capacidad, conexión), actualiza la ficha con la skill `ficha`.
+3. **Listo significa verificado** (tests, build, abrirlo). Si no puedes, di qué falta. Skill `verificar`.
+4. **Secretos solo en `.env`** (en `.gitignore`); en el código, variables de entorno. El vigía bloquea
+   lo que se escape.
+5. **Git:** `main` = producción, `develop` = desarrollo, `feature/<nombre>` por cambio. Nada a `main`
+   ni a producción sin confirmación.
+6. **Cruza contexto:** si un cambio afecta a otro proyecto, avísalo.
+7. **Respeta los permisos:** sin modo bypass; confirma antes de borrar, desplegar o tocar datos de clientes.
 
-## Comandos útiles
+## Ahorro de contexto
 
-- `node motor/indexar.mjs` — regenera el índice y el mapa.
-- `node motor/guardian.mjs` — revisión completa y escribe un informe.
-- Skills: `setup`, `nuevo-proyecto`, `ficha`, `estado`, `mapa`, `verificar`.
+- Busca con Grep/Glob antes de leer; lee archivos grandes por partes (`offset`/`limit`). No releas
+  lo que ya está en la conversación.
+- Para búsquedas amplias en varios proyectos, delega en el subagente `explorador` (modelo barato,
+  devuelve solo el resumen). Espera su resultado antes de responder.
+- Respuestas cortas y al grano; no repitas código que no cambia.
+
+## Instrucciones de compactación
+
+Al resumir la conversación conserva: el objetivo y los criterios de "hecho", el proyecto en el que
+se trabaja, las rutas de archivos leídos o cambiados, los resultados de pruebas y errores, y las
+decisiones tomadas con su motivo. Descarta salidas largas de comandos ya resueltas.
