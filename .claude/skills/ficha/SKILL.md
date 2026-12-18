@@ -7,6 +7,9 @@ description: Crea o actualiza la FICHA.md de un proyecto leyendo su código. Ús
 
 La ficha es lo que el resto del arnés sabe de un proyecto: tiene que ser **corta y verdadera**.
 
+0. **Dónde va:** si el proyecto es un enlace (`proyectos/<slug>` apunta a otra carpeta; míralo en
+   `estado/indice.json`, campo `enlazado`), la ficha va en `fichas/<slug>.md`. Si no, en
+   `proyectos/<slug>/FICHA.md`. Nunca escribas archivos del arnés dentro de un proyecto enlazado.
 1. Lee la ficha actual (si existe), el README, el package.json o el requirements, los
    puntos de entrada y la configuración de despliegue (Dockerfile, vercel.json, workflows).
    Mira el `git log --oneline -10`.

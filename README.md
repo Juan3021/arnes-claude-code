@@ -50,12 +50,14 @@ programará al guardián.
 | `¿cómo va todo?` | Pasa el guardián y te resume lo urgente y lo que tienes que decidir |
 | `abre el mapa` | Abre el mapa visual |
 | `actualiza la ficha del CRM` | Lee el código y corrige la ficha |
+| `enlaza mi proyecto de C:\...\mi-web` | Lo conecta al arnés sin moverlo (ficha en `fichas/`) |
 
 Comandos sin Claude:
 
 ```bash
 node motor/indexar.mjs --abrir     # índice + mapa
 node motor/guardian.mjs            # revisión completa
+node motor/enlazar.mjs "<ruta>"    # enlazar un proyecto sin moverlo
 node motor/programar.mjs 09:00     # guardián cada día a las 9:00
 node motor/programar.mjs --quitar  # quitar la tarea programada
 ```
@@ -93,7 +95,7 @@ el proyecto X". Claude escribe y mantiene las fichas; tú solo confirmas lo que 
 ## Pruebas
 
 `npm test` crea una copia temporal del kit con proyectos de ejemplo y comprueba cada pieza,
-enviando a los hooks la misma entrada que les envía Claude Code: 15 pruebas, sin tocar tus
+enviando a los hooks la misma entrada que les envía Claude Code: 17 pruebas, sin tocar tus
 proyectos. Ejecútalo después de modificar cualquier script.
 
 ## Seguridad

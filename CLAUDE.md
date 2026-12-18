@@ -7,6 +7,10 @@ contexto de TODO el negocio, no de un proyecto aislado.
 
 - `proyectos/<slug>/` — cada proyecto en su carpeta, con su `FICHA.md` (qué es, en qué estado
   está, dónde corre, qué sabe hacer y con qué se conecta). Plantilla: `proyectos/_plantilla/FICHA.md`.
+- Proyectos **enlazados**: algunas carpetas de `proyectos/` son enlaces a proyectos que viven en
+  otro sitio (no se movieron). Su ficha está en `fichas/<slug>.md`, **nunca** dentro del proyecto.
+  Enlazar: `node motor/enlazar.mjs "<ruta>" [slug]`. Quitar: `node motor/enlazar.mjs --quitar <slug>`
+  (solo quita el enlace). No borres nunca una carpeta enlazada con rm -r: borrarías el original.
 - `estado/INDICE.md` — índice de todos los proyectos, generado solo. **No lo edites a mano.**
 - `estado/bitacora/` — qué se hizo en cada sesión (lo escribe el arnés al cerrar la sesión).
 - `estado/informes/` — informes del guardián.
@@ -22,9 +26,9 @@ y si hay otra sesión abierta en el mismo proyecto. Úsalo.
    un login, un scraper…), revisa en el índice las `capacidades` de los otros proyectos. Si algo
    ya existe, dilo y propón reutilizarlo o extraerlo como módulo compartido antes de
    duplicarlo.
-2. **Un proyecto = una carpeta en `proyectos/` con su ficha.** Para crear uno usa la skill
+2. **Un proyecto = una carpeta (o enlace) en `proyectos/` con su ficha.** Para crear uno usa la skill
    `nuevo-proyecto`. Si cambias algo relevante (estado, URL, dónde corre, una capacidad nueva,
-   una conexión con otro proyecto), actualiza su `FICHA.md` y la fecha `actualizado`.
+   una conexión con otro proyecto), actualiza su ficha (`FICHA.md` dentro del proyecto, o `fichas/<slug>.md` si es enlazado) y la fecha `actualizado`.
 3. **Listo significa verificado.** No digas "funciona", "listo" ni "desplegado" sin haberlo
    comprobado: tests, build, ejecutarlo o pedir la URL y ver que responde. Si no puedes
    comprobarlo, di exactamente qué falta comprobar. Guía: skill `verificar`.

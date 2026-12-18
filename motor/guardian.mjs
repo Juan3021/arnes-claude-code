@@ -8,6 +8,8 @@ import { ESTADO, PROYECTOS, RAIZ, archivos, asegurarDir, buscarSecretos, esArchi
 import { indexar } from './indexar.mjs';
 
 const DIAS_INACTIVO = 60;
+const NOMBRE_CREDENCIAL = /(clave|contrase(ñ|n)a|password|passwd|secret|token(?!s)|credencial|credential|api[-_]?key)/i;
+const EXT_DATOS = /(\.(txt|json|key|pem|csv|ini|cfg|conf|ya?ml|xml|p12|pfx|kdbx)|^[^.]+)$/i;
 const EXT_TEXTO = /\.(m?[jt]sx?|cjs|py|rb|go|php|java|cs|rs|json|ya?ml|toml|ini|cfg|conf|sh|ps1|html|vue|svelte|astro|sql|md|txt|env\..*|properties|xml|tf)$/i;
 
 function dias(desde) {
@@ -19,18 +21,23 @@ function secretosEnProyecto(slug) {
   const dir = path.join(PROYECTOS, slug);
   const hallazgos = [];
   const esGit = fs.existsSync(path.join(dir, '.git'));
+  const ignorado = rel => git(dir, ['check-ignore', '-q', rel]) !== null;
   for (const f of archivos(dir, 3000)) {
     const base = path.basename(f);
+    const rel = path.relative(dir, f).split(path.sep).join('/');
+    // Un archivo cuyo NOMBRE dice que guarda una credencial, dentro de git y sin ignorar.
+    if (esGit && NOMBRE_CREDENCIAL.test(base) && EXT_DATOS.test(base) && !esArchivoDeSecretos(rel) && !ignorado(rel)) {
+      hallazgos.push({ archivo: rel, tipo: 'nombre-credencial' });
+      continue;
+    }
     if (!EXT_TEXTO.test(base) && !base.startsWith('.env')) continue;
-    if (esArchivoDeSecretos(f)) {
-      // Un .env está bien… siempre que git lo ignore.
-      if (esGit && git(dir, ['check-ignore', '-q', f]) === null) {
-        hallazgos.push({ archivo: path.relative(dir, f), tipo: '.env NO ignorado por git' });
-      }
+    if (esArchivoDeSecretos(rel)) {
+      // Un .env (o secrets/) está bien… siempre que git lo ignore.
+      if (esGit && !ignorado(rel)) hallazgos.push({ archivo: rel, tipo: '.env NO ignorado por git' });
       continue;
     }
     try { if (fs.statSync(f).size > 512 * 1024) continue; } catch { continue; }
-    for (const h of buscarSecretos(leer(f))) hallazgos.push({ archivo: path.relative(dir, f), tipo: h.tipo });
+    for (const h of buscarSecretos(leer(f))) hallazgos.push({ archivo: rel, tipo: h.tipo });
   }
   return hallazgos;
 }
@@ -44,12 +51,14 @@ export function revisar() {
     if (p.estado === 'archivado') continue;
     const sec = secretosEnProyecto(p.slug);
     for (const s of sec) {
-      urgente.push(s.tipo.startsWith('.env')
-        ? `**${p.slug}**: \`${s.archivo}\` no está en .gitignore. Añádelo antes del próximo commit (si ya se subió: \`git rm --cached ${s.archivo}\` y rota las claves).`
+      urgente.push(s.tipo === 'nombre-credencial'
+        ? `**${p.slug}**: \`${s.archivo}\` parece guardar una credencial y git no lo ignora: el próximo \`git add\` lo subiría. Añádelo a .gitignore (o guárdalo fuera del proyecto).`
+        : s.tipo.startsWith('.env')
+        ?`**${p.slug}**: \`${s.archivo}\` no está en .gitignore. Añádelo antes del próximo commit (si ya se subió: \`git rm --cached ${s.archivo}\` y rota las claves).`
         : `**${p.slug}**: ${s.tipo} en \`${s.archivo}\`. Muévelo a \`.env\` y rota la clave si ya se subió a GitHub.`);
     }
 
-    if (!p.tieneFicha) mantenimiento.push(`**${p.slug}**: no tiene FICHA.md. Pide a Claude: "crea la ficha de ${p.slug}".`);
+    if (!p.tieneFicha) mantenimiento.push(`**${p.slug}**: no tiene ficha (\`${p.rutaFicha}\`). Pide a Claude: "crea la ficha de ${p.slug}".`);
     else {
       const faltan = ['hace', 'estado'].filter(k => !p[k] || p[k] === 'desconocido');
       if (faltan.length) mantenimiento.push(`**${p.slug}**: a la ficha le falta ${faltan.join(' y ')}.`);

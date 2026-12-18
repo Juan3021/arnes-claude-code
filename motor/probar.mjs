@@ -35,6 +35,16 @@ g('config', 'core.autocrlf', 'false');
 fs.writeFileSync(path.join(W, 'config.js'), `const API_KEY = "${CLAVE_ANTHROPIC}";\n`);
 fs.writeFileSync(path.join(W, '.env'), 'X=1\n');
 g('add', 'config.js'); g('commit', '-qm', 'init');
+fs.writeFileSync(path.join(W, 'clave-admin.txt'), 'x\n');          // nombre de credencial, sin ignorar
+fs.writeFileSync(path.join(W, 'tokens.css'), ':root{--a:1}\n');     // NO es una credencial
+
+// Proyecto que vive FUERA del arnés, enlazado (junction en Windows, symlink en el resto).
+const EXTERNO = path.join(T, 'fuera', 'mi-app');
+fs.mkdirSync(EXTERNO, { recursive: true });
+fs.writeFileSync(path.join(EXTERNO, 'package.json'), '{"dependencies":{"express":"1"}}');
+fs.symlinkSync(EXTERNO, path.join(P, 'enlazado'), 'junction');
+fs.mkdirSync(path.join(T, 'fichas'), { recursive: true });
+fs.writeFileSync(path.join(T, 'fichas', 'enlazado.md'), '---\nnombre: App enlazada\nhace: Vive fuera del arnés\nestado: desarrollo\ngrupo: Externos\ncapacidades: [api rest]\nactualizado: 2026-01-01\n---\n');
 
 const node = process.execPath;
 function hook(nombre, entrada) {
@@ -72,7 +82,21 @@ prueba('el guardián detecta secreto, .env sin ignorar, conexión rota y proyect
   afirmar((out.match(/config\.js/g) || []).length === 1, 'contó la misma clave más de una vez');
   afirmar(/\.env` no está en \.gitignore/.test(out), 'no vio el .env');
   afirmar(/"inexistente"/.test(out), 'no vio la conexión rota');
-  afirmar(/sin-ficha\*\*: no tiene FICHA/.test(out), 'no vio el proyecto sin ficha');
+  afirmar(/sin-ficha\*\*: no tiene ficha \(`proyectos\/sin-ficha\/FICHA\.md`\)/.test(out), 'no vio el proyecto sin ficha');
+});
+
+prueba('un proyecto enlazado se indexa con su ficha de fichas/ sin escribir nada en él', () => {
+  const idx = JSON.parse(fs.readFileSync(path.join(T, 'estado', 'indice.json'), 'utf8')).proyectos;
+  const e = idx.find(p => p.slug === 'enlazado');
+  afirmar(e, 'no aparece el proyecto enlazado');
+  afirmar(e.enlazado && e.tieneFicha && e.hace === 'Vive fuera del arnés', 'no leyó la ficha de fichas/');
+  afirmar(e.stack.includes('express'), 'no detectó el stack a través del enlace');
+  afirmar(fs.readdirSync(EXTERNO).join() === 'package.json', 'escribió archivos dentro del proyecto enlazado');
+});
+prueba('el guardián avisa de un archivo con nombre de credencial, sin falsos positivos', () => {
+  const out = execFileSync(node, [path.join(T, 'motor', 'guardian.mjs')], { encoding: 'utf8' });
+  afirmar(/`clave-admin\.txt` parece guardar una credencial/.test(out), 'no vio clave-admin.txt');
+  afirmar(!/tokens\.css/.test(out), 'tokens.css dio un falso positivo');
 });
 
 console.log('\nVigía (PreToolUse)');

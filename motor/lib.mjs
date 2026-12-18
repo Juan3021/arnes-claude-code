@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 export const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const PROYECTOS = path.join(RAIZ, 'proyectos');
 export const ESTADO = path.join(RAIZ, 'estado');
+// Fichas de proyectos enlazados (que viven fuera del arnés): así no se escribe nada en ellos.
+export const FICHAS = path.join(RAIZ, 'fichas');
 
 export const ESTADOS = ['idea', 'desarrollo', 'staging', 'produccion', 'pausado', 'archivado'];
 const IGNORAR_DIRS = new Set(['node_modules', '.git', '.next', 'dist', 'build', '.venv', 'venv',
@@ -70,7 +72,7 @@ function detectarStack(dir) {
 
 export function git(dir, args) {
   try {
-    return execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 8000 }).trim();
+    return execFileSync('git', ['--no-optional-locks', '-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 8000 }).trim();
   } catch { return null; }
 }
 
@@ -116,16 +118,37 @@ function ultimaModificacion(dir) {
 export function listarProyectos() {
   if (!fs.existsSync(PROYECTOS)) return [];
   return fs.readdirSync(PROYECTOS, { withFileTypes: true })
-    .filter(e => e.isDirectory() && !e.name.startsWith('_') && !e.name.startsWith('.'))
+    .filter(e => !e.name.startsWith('_') && !e.name.startsWith('.'))
+    // Carpetas reales y enlaces (symlink / junction de Windows) que apuntan a una carpeta.
+    .filter(e => e.isDirectory() || (e.isSymbolicLink() && esCarpeta(path.join(PROYECTOS, e.name))))
     .map(e => e.name).sort();
+}
+
+function esCarpeta(ruta) { try { return fs.statSync(ruta).isDirectory(); } catch { return false; } }
+
+export function esEnlazado(slug) {
+  try { return fs.lstatSync(path.join(PROYECTOS, slug)).isSymbolicLink(); } catch { return false; }
+}
+
+// Dónde está (o debe estar) la ficha: dentro del proyecto o, si es enlazado, en fichas/<slug>.md
+export function rutaFicha(slug) {
+  const dentro = path.join(PROYECTOS, slug, 'FICHA.md');
+  const fuera = path.join(FICHAS, `${slug}.md`);
+  if (fs.existsSync(dentro)) return dentro;
+  if (fs.existsSync(fuera) || esEnlazado(slug)) return fuera;
+  return dentro;
 }
 
 export function cargarProyecto(slug) {
   const dir = path.join(PROYECTOS, slug);
-  const ficha = leerFicha(leer(path.join(dir, 'FICHA.md')));
+  const enlazado = esEnlazado(slug);
+  const ficha = leerFicha(leer(rutaFicha(slug)));
   const g = infoGit(dir);
   const p = {
     slug,
+    enlazado,
+    origen: enlazado ? fs.realpathSync(dir) : '',
+    rutaFicha: path.relative(RAIZ, rutaFicha(slug)).split(path.sep).join('/'),
     tieneFicha: !!ficha,
     nombre: ficha?.nombre || slug,
     hace: ficha?.hace || '',
@@ -192,7 +215,10 @@ export function buscarSecretos(texto) {
 
 // ¿Es un archivo donde SÍ deben vivir los secretos? (.env, .env.local… pero no .env.example)
 export function esArchivoDeSecretos(ruta) {
+  // Una carpeta llamada secrets/ existe precisamente para guardar secretos (fuera de git).
+  if (/(^|[\\/])\.?secrets?[\\/]/i.test(ruta || '')) return true;
   const base = path.basename(ruta || '').toLowerCase();
+  if (base === '.dev.vars') return true; // variables locales de Cloudflare Workers
   if (!base.startsWith('.env')) return false;
   return !/(example|sample|template|plantilla|ejemplo)/.test(base);
 }
