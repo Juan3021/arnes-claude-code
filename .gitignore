@@ -1,0 +1,20 @@
+# Secretos
+.env
+.env.*
+!.env.example
+
+# Estado local del arnés (se regenera)
+estado/sesiones/
+estado/mapa.html
+
+# Dependencias y builds
+node_modules/
+__pycache__/
+.venv/
+dist/
+build/
+.next/
+
+# Cada proyecto tiene su propio repositorio git
+proyectos/*/
+!proyectos/_plantilla/

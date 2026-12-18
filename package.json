@@ -1,0 +1,17 @@
+{
+  "name": "arnes-claude-code",
+  "version": "1.0.0",
+  "description": "Carpeta madre para todos tus proyectos de Claude Code: contexto de todo el negocio, vigía de secretos, verificación obligatoria, bitácora, guardián diario y mapa visual.",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node motor/probar.mjs",
+    "indexar": "node motor/indexar.mjs",
+    "mapa": "node motor/indexar.mjs --abrir",
+    "guardian": "node motor/guardian.mjs"
+  },
+  "keywords": ["claude-code", "claude", "hooks", "ia", "agentes"],
+  "author": "Juan de Jesús",
+  "license": "MIT"
+}
