@@ -18,3 +18,6 @@ build/
 # Cada proyecto tiene su propio repositorio git
 proyectos/*/
 !proyectos/_plantilla/
+
+# Configuración local de Obsidian si abres el arnés como bóveda
+.obsidian/

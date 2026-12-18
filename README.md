@@ -84,6 +84,19 @@ Cada proyecto tiene una `FICHA.md` corta. El campo más importante es `capacidad
 proyecto sabe hacer y otro podría reutilizar. Con él, Claude puede decirte "eso ya lo tienes en
 el proyecto X". Claude escribe y mantiene las fichas; tú solo confirmas lo que no puede deducir.
 
+## Verlo en Obsidian (opcional)
+
+Todo el arnés es Markdown, así que puedes abrirlo como bóveda de [Obsidian](https://obsidian.md):
+
+1. Abre Obsidian → *Abrir carpeta como bóveda* → elige la carpeta del arnés.
+2. En *Ajustes → Archivos y enlaces → Archivos excluidos*, añade `proyectos/` (si no, Obsidian indexa
+   el código de todos tus proyectos).
+3. Abre la vista de grafo. Las fichas de `fichas/` llevan enlaces `[[slug]]` generados desde
+   `conecta_con`, así que el grafo muestra cómo se conectan tus proyectos, y las etiquetas
+   `#grupo` y `#estado` sirven para filtrarlo.
+
+Obsidian es tu ventana para leer y editar la memoria. Claude la recibe igualmente por los hooks.
+
 ## Personalizar
 
 - **Patrones de secretos:** `PATRONES` en `motor/lib.mjs`.
@@ -95,7 +108,7 @@ el proyecto X". Claude escribe y mantiene las fichas; tú solo confirmas lo que 
 ## Pruebas
 
 `npm test` crea una copia temporal del kit con proyectos de ejemplo y comprueba cada pieza,
-enviando a los hooks la misma entrada que les envía Claude Code: 17 pruebas, sin tocar tus
+enviando a los hooks la misma entrada que les envía Claude Code: 18 pruebas, sin tocar tus
 proyectos. Ejecútalo después de modificar cualquier script.
 
 ## Seguridad

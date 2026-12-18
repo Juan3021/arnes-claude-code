@@ -11,6 +11,8 @@ contexto de TODO el negocio, no de un proyecto aislado.
   otro sitio (no se movieron). Su ficha está en `fichas/<slug>.md`, **nunca** dentro del proyecto.
   Enlazar: `node motor/enlazar.mjs "<ruta>" [slug]`. Quitar: `node motor/enlazar.mjs --quitar <slug>`
   (solo quita el enlace). No borres nunca una carpeta enlazada con rm -r: borrarías el original.
+- Las fichas de `fichas/` llevan un bloque `arnes:conexiones` con enlaces `[[slug]]` (para Obsidian).
+  Lo regenera el índice a partir de `conecta_con`: no lo edites a mano.
 - `estado/INDICE.md` — índice de todos los proyectos, generado solo. **No lo edites a mano.**
 - `estado/bitacora/` — qué se hizo en cada sesión (lo escribe el arnés al cerrar la sesión).
 - `estado/informes/` — informes del guardián.

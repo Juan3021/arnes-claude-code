@@ -50,9 +50,39 @@ export function textoIndice(proyectos, { compacto = false } = {}) {
   return lineas.join('\n');
 }
 
+// Bloque de enlaces [[slug]] para Obsidian (u otro editor de notas con wikilinks). Solo en fichas/,
+// que es del arnés: nunca se escribe dentro de un proyecto. Se regenera desde conecta_con.
+const INICIO = '<!-- arnes:conexiones (automático: edita conecta_con, no este bloque) -->';
+const FIN = '<!-- /arnes:conexiones -->';
+const etiqueta = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+export function bloqueConexiones(p) {
+  const enlaces = p.conecta_con.length ? p.conecta_con.map(s => `[[${s}]]`).join(' · ') : '_(ninguna)_';
+  return [INICIO, `**Conecta con:** ${enlaces}`, `**Grupo:** #${etiqueta(p.grupo) || 'sin-grupo'} · **Estado:** #${p.estado}`, FIN].join('\n');
+}
+
+export function enlazarFichas(proyectos) {
+  for (const p of proyectos) {
+    if (!p.tieneFicha || !p.rutaFicha?.startsWith('fichas/')) continue;
+    const ruta = path.join(RAIZ, p.rutaFicha);
+    const texto = fs.readFileSync(ruta, 'utf8');
+    const bloque = bloqueConexiones(p);
+    const i = texto.indexOf(INICIO), f = texto.indexOf(FIN);
+    let nuevo;
+    if (i >= 0 && f > i) nuevo = texto.slice(0, i) + bloque + texto.slice(f + FIN.length);
+    else {
+      const fm = texto.match(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n?/);
+      if (!fm) continue;
+      nuevo = fm[0].replace(/\r?\n?$/, '\n') + '\n' + bloque + '\n' + texto.slice(fm[0].length);
+    }
+    if (nuevo !== texto) fs.writeFileSync(ruta, nuevo);
+  }
+}
+
 export function indexar() {
   asegurarDir(ESTADO);
   const proyectos = cargarTodos();
+  enlazarFichas(proyectos);
   fs.writeFileSync(path.join(ESTADO, 'INDICE.md'), textoIndice(proyectos));
   fs.writeFileSync(path.join(ESTADO, 'indice.json'), JSON.stringify({ generado: new Date().toISOString(), proyectos }, null, 2));
   fs.writeFileSync(path.join(ESTADO, 'mapa.html'), generarMapa(proyectos));

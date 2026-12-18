@@ -44,7 +44,7 @@ fs.mkdirSync(EXTERNO, { recursive: true });
 fs.writeFileSync(path.join(EXTERNO, 'package.json'), '{"dependencies":{"express":"1"}}');
 fs.symlinkSync(EXTERNO, path.join(P, 'enlazado'), 'junction');
 fs.mkdirSync(path.join(T, 'fichas'), { recursive: true });
-fs.writeFileSync(path.join(T, 'fichas', 'enlazado.md'), '---\nnombre: App enlazada\nhace: Vive fuera del arnés\nestado: desarrollo\ngrupo: Externos\ncapacidades: [api rest]\nactualizado: 2026-01-01\n---\n');
+fs.writeFileSync(path.join(T, 'fichas', 'enlazado.md'), '---\nnombre: App enlazada\nhace: Vive fuera del arnés\nestado: desarrollo\ngrupo: Externos\ncapacidades: [api rest]\nconecta_con: [crm]\nactualizado: 2026-01-01\n---\n\nNotas mías.\n');
 
 const node = process.execPath;
 function hook(nombre, entrada) {
@@ -92,6 +92,15 @@ prueba('un proyecto enlazado se indexa con su ficha de fichas/ sin escribir nada
   afirmar(e.enlazado && e.tieneFicha && e.hace === 'Vive fuera del arnés', 'no leyó la ficha de fichas/');
   afirmar(e.stack.includes('express'), 'no detectó el stack a través del enlace');
   afirmar(fs.readdirSync(EXTERNO).join() === 'package.json', 'escribió archivos dentro del proyecto enlazado');
+});
+prueba('la ficha de fichas/ recibe enlaces [[...]] para Obsidian, una sola vez y sin perder notas', () => {
+  execFileSync(node, [path.join(T, 'motor', 'indexar.mjs')]);
+  const f = fs.readFileSync(path.join(T, 'fichas', 'enlazado.md'), 'utf8');
+  afirmar(/\*\*Conecta con:\*\* \[\[crm\]\]/.test(f), 'no escribió el enlace [[crm]]');
+  afirmar((f.match(/arnes:conexiones \(/g) || []).length === 1, 'duplicó el bloque');
+  afirmar(f.includes('Notas mías.') && f.startsWith('---\nnombre: App enlazada'), 'estropeó la ficha');
+  const d = JSON.parse(fs.readFileSync(path.join(T, 'estado', 'indice.json'), 'utf8')).proyectos.find(p => p.slug === 'enlazado');
+  afirmar(d.hace === 'Vive fuera del arnés' && d.conecta_con.join() === 'crm', 'la ficha ya no se lee bien');
 });
 prueba('el guardián avisa de un archivo con nombre de credencial, sin falsos positivos', () => {
   const out = execFileSync(node, [path.join(T, 'motor', 'guardian.mjs')], { encoding: 'utf8' });
